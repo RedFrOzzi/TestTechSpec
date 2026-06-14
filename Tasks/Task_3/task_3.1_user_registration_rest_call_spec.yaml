@@ -1,0 +1,164 @@
+openapi: 3.0.4
+info:
+  title: X-Company API
+  description: X-Company API
+  version: 1.0.0
+servers:
+  - url: https://x.company/api/v1
+    description: Production server
+
+paths:
+  /users/register:
+    post:
+      summary: Регистрация нового пользователя
+      description: Проверяет поля ввода и создает нового пользователя
+      requestBody:
+        required: true
+        description: Обьект с информацией о новом пользователе
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestRegistrationDto"
+            example:
+              firstName: "Иван"
+              lastName: "Иванов"
+              username: "ivan"
+              password: "LsdjkdnfJsdw111!"
+              captcha: true
+      responses:
+        "201":
+          description: Пользователь успешно создан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResponseSuccess"
+              example:
+                message: "User Register Successfuly."
+                userId: "ASDknwdna-asdwd"
+        "400":
+          description: Ошибка введенных данных
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResponseError"
+              examples:
+                missingFields:
+                  summary: Отсутствуют обязательные поля
+                  value:
+                    code: 400
+                    message: "Ошибка проверки данных"
+                    errors:
+                      - failedField: "password"
+                        errorMessage: "Password обязательно для заполнения"
+                      - failedField: "username"
+                        errorMessage: "UserName обязательно для заполнения"
+                invalidPassword:
+                  summary: Пароль не соответствует заданным требованиям
+                  value:
+                    code: 400
+                    message: "Ошибка проверки данных"
+                    errors:
+                      - failedField: "password"
+                        errorMessage: "Password must have at least one non alphanumeric character, one digit ('0'-'9'), one uppercase ('A'-'Z'), one lowercase ('a'-'z'), one special character and Password must be eight characters or longer."
+                captchaNotChecked:
+                  summary: Капча не подтверждена
+                  value:
+                    code: 400
+                    message: "Ошибка проверки данных"
+                    errors:
+                      - failedField: "captcha"
+                        errorMessage: "Please verify reCaptcha to register!"
+        "409":
+          description: Пользователь уже существует
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResponseError"
+              example:
+                code: 409
+                message: "Ошибка состояния на сервере."
+                errors:
+                  - failedField: "username"
+                    errorMessage: "User exists!"
+        "500":
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResponseError"
+              example:
+                code: 500
+                message: "Internal server error."
+                errors:
+                  - failedField: ""
+                    errorMessage: "Internal server error."
+
+components:
+  schemas:
+    RequestRegistrationDto:
+      type: object
+      required:
+        - username
+        - password
+        - captcha
+      properties:
+        firstName:
+          type: string
+          description: Имя пользователя
+        lastName:
+          type: string
+          description: Фамилия пользователя
+        username:
+          type: string
+          description: Уникальное имя
+        password:
+          type: string
+          description: |
+            Пароль пользователя. Должен содержать:
+            * минимум 8 символов
+            * хотя бы одну заглавную букву
+            * хотя бы одну строчную букву
+            * хотя бы одну цифру
+            * хотя бы один специальный символ
+          minLength: 8
+        captcha:
+          type: boolean
+          description: Флаг капчи
+          enum: [true, false]
+          default: false
+      additionalProperties: false
+
+    ResponseSuccess:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Сообщение об успешной регистрации
+        userId:
+          type: string
+          description: Уникальный идентификатор созданный для пользователя
+      additionalProperties: false
+
+    ResponseError:
+      type: object
+      properties:
+        code:
+          type: integer
+          format: int32
+          description: HTTP код ошибки
+        message:
+          type: string
+          description: Сообщение об ошибке
+        errors:
+          type: array
+          description: Список ошибок
+          items:
+            type: object
+            properties:
+              failedField:
+                type: string
+                description: Поле, в котором произошла ошибка
+              errorMessage:
+                type: string
+                description: Текст ошибки для данного поля
+      additionalProperties: false
